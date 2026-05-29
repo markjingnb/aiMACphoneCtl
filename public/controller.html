@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Mac Mini 遥控器</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: #0b0d10;
+      --card-bg: rgba(22, 28, 36, 0.7);
+      --primary: #00e5ff;
+      --secondary: #7c4dff;
+      --primary-glow: rgba(0, 229, 255, 0.35);
+      --secondary-glow: rgba(124, 77, 255, 0.35);
+      --text: #f0f4f8;
+      --text-muted: #8c9ba5;
+      --danger: #ff3b30;
+      --success: #34c759;
+      --trackpad-bg: rgba(10, 12, 16, 0.6);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      background: radial-gradient(circle at top right, #1d163a 0%, #0b0d10 80%);
+    }
+
+    /* Header styling */
+    header {
+      padding: 16px 20px 10px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(11, 13, 16, 0.6);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      font-size: 1.25rem;
+      background: linear-gradient(135deg, #fff 40%, var(--text-muted));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 100px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--danger);
+      box-shadow: 0 0 8px var(--danger);
+    }
+
+    .status-dot.connected {
+      background-color: var(--success);
+      box-shadow: 0 0 8px var(--success);
+    }
+
+    /* System Quick Controls */
+    .system-controls {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .sys-btn {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 8px 4px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.2s;
+    }
+
+    .sys-btn svg {
+      width: 16px;
+      height: 16px;
+      stroke-width: 2;
+    }
+
+    .sys-btn:active {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+
+    /* Navigation Tabs */
+    .tabs {
+      display: flex;
+      padding: 6px;
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 12px;
+      margin: 12px 20px;
+      border: 1px solid rgba(255, 255, 255, 0.03);
+    }
+
+    .tab-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .tab-btn.active {
+      background: var(--card-bg);
+      color: var(--primary);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Main content / Tab views */
+    .tab-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 0 20px 90px 20px; /* Space for microphone button */
+    }
+
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    .tab-pane.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* TOUCHPAD TAB */
+    .trackpad-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 320px;
+    }
+
+    .trackpad {
+      flex: 1;
+      background: var(--trackpad-bg);
+      border: 1px solid rgba(255, 255, 255, 0.03);
+      border-radius: 20px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .trackpad::after {
+      content: '触摸板 / 双指滚动';
+      color: rgba(255, 255, 255, 0.08);
+      font-weight: 600;
+      letter-spacing: 2px;
+      font-size: 0.9rem;
+      pointer-events: none;
+    }
+
+    .mouse-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .mouse-btn {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .mouse-btn:active, .mouse-btn.active {
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.1), rgba(124, 77, 255, 0.1));
+      border-color: var(--primary);
+      color: var(--primary);
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.15);
+    }
+
+    /* KEYBOARD TAB */
+    .keyboard-container {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .input-box-wrapper {
+      position: relative;
+    }
+
+    .input-box {
+      width: 100%;
+      background: rgba(0,0,0,0.2);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      padding: 14px 80px 14px 14px;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-family: inherit;
+      outline: none;
+      transition: all 0.3s;
+    }
+
+    .input-box:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 8px rgba(0, 229, 255, 0.2);
+    }
+
+    .send-text-btn {
+      position: absolute;
+      right: 6px;
+      top: 6px;
+      bottom: 6px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      border: none;
+      color: #0b0d10;
+      padding: 0 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .keys-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .key-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      padding: 12px 6px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: all 0.2s;
+    }
+
+    .key-btn svg {
+      width: 18px;
+      height: 18px;
+      stroke-width: 2.2;
+    }
+
+    .key-btn:active {
+      background: rgba(255, 255, 255, 0.1);
+      transform: scale(0.97);
+    }
+
+    .arrows-layout {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      width: 180px;
+      margin: 10px auto;
+      gap: 6px;
+    }
+
+    /* FILE & CAMERA TAB */
+    .files-container {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .media-actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    .media-card {
+      flex: 1;
+      background: var(--card-bg);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .media-card input[type="file"] {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .media-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(0, 229, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary);
+    }
+
+    .media-card.camera .media-icon {
+      background: rgba(124, 77, 255, 0.08);
+      color: var(--secondary);
+    }
+
+    .media-card h3 {
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .media-card p {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .progress-bar-container {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 100px;
+      overflow: hidden;
+      display: none;
+    }
+
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      border-radius: 100px;
+      transition: width 0.1s;
+    }
+
+    .file-list-card {
+      background: var(--card-bg);
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.03);
+      padding: 16px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .file-list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .refresh-btn {
+      background: none;
+      border: none;
+      color: var(--primary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.8rem;
+    }
+
+    .file-list {
+      max-height: 200px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .file-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.02);
+      font-size: 0.8rem;
+    }
+
+    .file-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .file-name {
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .file-size {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .download-btn {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    /* FLOAT MICROPHONE BUTTON */
+    .mic-bar {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 101;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mic-btn {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      border: none;
+      color: #0b0d10;
+      box-shadow: 0 8px 24px var(--primary-glow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .mic-btn.active {
+      background: var(--danger);
+      color: #fff;
+      box-shadow: 0 0 25px rgba(255, 59, 48, 0.6);
+      animation: pulseMic 1.5s infinite alternate;
+    }
+
+    @keyframes pulseMic {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.08); }
+    }
+
+    .mic-tooltip {
+      position: absolute;
+      bottom: 70px;
+      background: rgba(11, 13, 16, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
+      pointer-events: none;
+      animation: tooltipPop 0.3s;
+      color: var(--primary);
+    }
+
+    .mic-btn.active + .mic-tooltip {
+      color: var(--danger);
+    }
+
+    @keyframes tooltipPop {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .dir-input-container {
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      background: var(--bg-secondary);
+      padding: 12px 15px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+    }
+    .dir-input-container label {
+      color: var(--text-muted);
+      margin-right: 10px;
+      white-space: nowrap;
+    }
+    .dir-input-container input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-color);
+      font-size: 0.95rem;
+      outline: none;
+      width: 100%;
+    }
+    .dir-input-container input::placeholder {
+      color: var(--text-muted);
+      opacity: 0.5;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <span class="logo">MAC MINI CONTROLLER</span>
+      <div class="status-badge">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">正在连接...</span>
+      </div>
+    </div>
+    
+
+  </header>
+
+  <!-- Tabs Navigation -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('trackpadTab')">触摸板</button>
+    <button class="tab-btn" onclick="switchTab('keyboardTab')">键盘输入</button>
+    <button class="tab-btn" onclick="switchTab('filesTab')">文件共享</button>
+  </div>
+
+  <!-- Tab Contents -->
+  <div class="tab-content">
+    
+    <!-- Touchpad View -->
+    <div class="tab-pane active" id="trackpadTab">
+      <div class="trackpad-container">
+        <div class="trackpad" id="touchArea"></div>
+        <div class="mouse-actions">
+          <button class="mouse-btn" onclick="sendKey(36)">回车</button>
+          <button class="mouse-btn" onclick="sendKey('m', { control: true })">录音/停止</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Keyboard View -->
+    <div class="tab-pane" id="keyboardTab">
+      <div class="keyboard-container">
+        <div class="input-box-wrapper">
+          <input type="text" class="input-box" id="typingInput" placeholder="在此输入文字，点击发送到 Mac...">
+          <button class="send-text-btn" onclick="sendTypedText()">发送</button>
+        </div>
+
+        <div class="keys-grid">
+          <button class="key-btn" onclick="sendKey(36)">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" /></svg>
+            回车
+          </button>
+          <button class="key-btn" onclick="sendKey(51)">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9.75L14.25 12m0 0l2.25 2.25M14.25 12l2.25-2.25M14.25 12L12 14.25m-2.58 4.92l-6.375-6.375a1.125 1.125 0 010-1.59L9.42 4.83c.211-.211.498-.33.796-.33H19.5a2.25 2.25 0 012.25 2.25v10.5a2.25 2.25 0 01-2.25 2.25h-9.284c-.298 0-.585-.119-.796-.33z" /></svg>
+            退格
+          </button>
+          <button class="key-btn" onclick="sendKey(48)">
+            Tab 键
+          </button>
+          <button class="key-btn" onclick="sendKey(53)">
+            Esc 键
+          </button>
+          <button class="key-btn" onclick="sendKey(49)">
+            空格
+          </button>
+          <button class="key-btn" onclick="sendKey('c', { command: true })">
+            复制
+          </button>
+          <button class="key-btn" onclick="sendKey('v', { command: true })">
+            粘贴
+          </button>
+          <button class="key-btn" onclick="sendKey('a', { command: true })">
+            全选
+          </button>
+        </div>
+
+        <div class="arrows-layout">
+          <div></div>
+          <button class="key-btn" onclick="sendKey(126)">▲</button>
+          <div></div>
+          <button class="key-btn" onclick="sendKey(123)">◀</button>
+          <button class="key-btn" onclick="sendKey(125)">▼</button>
+          <button class="key-btn" onclick="sendKey(124)">▶</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Files View -->
+    <div class="tab-pane" id="filesTab">
+      <div class="files-container">
+        <div class="dir-input-container">
+          <label for="uploadDirInput">保存至:</label>
+          <input type="text" id="uploadDirInput" placeholder="例如: ~/Downloads (留空则默认保存到本程序目录)">
+        </div>
+        <div class="media-actions">
+          
+          <!-- Take Photo Card -->
+          <div class="media-card camera">
+            <input type="file" accept="image/*" capture="environment" id="cameraInput" multiple onchange="handleFileUpload(this, 'camera')">
+            <div class="media-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+            </div>
+            <h3>手机拍照</h3>
+            <p>照片会在 Mac 屏幕自动弹出</p>
+          </div>
+
+          <!-- Upload File Card -->
+          <div class="media-card">
+            <input type="file" id="fileInput" multiple onchange="handleFileUpload(this, 'file')">
+            <div class="media-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+            </div>
+            <h3>上传文件</h3>
+            <p>传输任何格式文件到 Mac</p>
+          </div>
+        </div>
+
+        <div class="progress-bar-container" id="progressBarContainer">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+
+        <!-- File List -->
+        <div class="file-list-card">
+          <div class="file-list-header">
+            <span>Mac 上已接收的文件</span>
+            <button class="refresh-btn" onclick="fetchFilesList()">
+              <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
+              刷新
+            </button>
+          </div>
+          <div class="file-list" id="fileList">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING MICROPHONE TOGGLE -->
+  <div class="mic-bar">
+    <button class="mic-btn" id="micBtn" onclick="toggleMicrophone()">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+    </button>
+    <div class="mic-tooltip" id="micTooltip">麦克风已关</div>
+  </div>
+
+  <script>
+    let ws = null;
+    let isMuted = false;
+    let dragLockActive = false;
+    let serverReceiverActive = false;
+
+    // WebSocket reconnection state
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+
+    function connectWS() {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${protocol}//${window.location.host}/controller`;
+      
+      ws = new WebSocket(wsUrl);
+
+      ws.onopen = () => {
+        statusDot.className = 'status-dot connected';
+        statusText.textContent = '已连接';
+        fetchFilesList();
+      };
+
+      ws.onclose = () => {
+        statusDot.className = 'status-dot';
+        statusText.textContent = '正在重新连接...';
+        setTimeout(connectWS, 3000);
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.type === 'status') {
+            serverReceiverActive = data.receiverActive;
+            const tooltip = document.getElementById('micTooltip');
+            if (!micActive) {
+              tooltip.textContent = serverReceiverActive ? '手机麦克风(就绪)' : '麦克风不可用(请在Mac端启用接收器)';
+            }
+          }
+        } catch (e) {}
+      };
+    }
+
+    connectWS();
+
+    // Tab Switching
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active'));
+      
+      // Add active class
+      event.target.classList.add('active');
+      document.getElementById(tabId).classList.add('active');
+
+      if (tabId === 'filesTab') {
+        fetchFilesList();
+      }
+    }
+
+    // Send Control commands to WS
+    function sendCommand(eventObj) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify(eventObj));
+      }
+    }
+
+    function sendSysCommand(action) {
+      sendCommand({ type: 'sys', action });
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      const muteBtn = document.getElementById('muteBtn');
+      if (isMuted) {
+        sendSysCommand('mute');
+        muteBtn.innerHTML = `
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" /></svg>
+          取消静音
+        `;
+        muteBtn.classList.add('active');
+      } else {
+        sendSysCommand('unmute');
+        muteBtn.innerHTML = `
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.25 9.75L19.5 12m0 0l2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25m-10.5-6L4.5 9H1.5v6h3l4.5 3.75V3.75z" /></svg>
+          静音
+        `;
+        muteBtn.classList.remove('active');
+      }
+    }
+
+    // Touchpad Logic
+    const touchArea = document.getElementById('touchArea');
+    const dragLockBtn = document.getElementById('dragLockBtn');
+    
+    // Scale factors
+    const MOVE_SENSITIVITY = 1.6;
+    const SCROLL_SENSITIVITY = 0.5;
+    const SWIPE_THRESHOLD = 50; // 50px threshold for 3-finger swipe
+
+    let lastX = 0;
+    let lastY = 0;
+    let lastScrollX = 0;
+    let lastScrollY = 0;
+    let touchStartTime = 0;
+    let touchStartPos = { x: 0, y: 0 };
+    let isMoving = false;
+    let lastTapTime = 0;
+    
+    let isScrolling = false;
+    let twoFingerTapPossible = false;
+    
+    let isSwipingThreeFingers = false;
+    let threeFingerStartX = 0;
+    let threeFingerStartY = 0;
+    let threeFingerTriggered = false;
+
+    touchArea.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      touchStartTime = Date.now();
+      
+      const numTouches = e.touches.length;
+
+      if (numTouches === 1) {
+        lastX = e.touches[0].clientX;
+        lastY = e.touches[0].clientY;
+        touchStartPos = { x: lastX, y: lastY };
+        isMoving = false;
+        isScrolling = false;
+        isSwipingThreeFingers = false;
+        twoFingerTapPossible = false;
+      } 
+      else if (numTouches === 2) {
+        isScrolling = true;
+        isMoving = false;
+        isSwipingThreeFingers = false;
+        
+        lastScrollX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        lastScrollY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        
+        // Two finger tap check
+        twoFingerTapPossible = true;
+      } 
+      else if (numTouches === 3) {
+        isScrolling = false;
+        isMoving = false;
+        twoFingerTapPossible = false;
+        isSwipingThreeFingers = true;
+        threeFingerTriggered = false;
+        
+        threeFingerStartX = (e.touches[0].clientX + e.touches[1].clientX + e.touches[2].clientX) / 3;
+        threeFingerStartY = (e.touches[0].clientY + e.touches[1].clientY + e.touches[2].clientY) / 3;
+      }
+    });
+
+    touchArea.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      const numTouches = e.touches.length;
+
+      if (numTouches === 1 && !isScrolling && !isSwipingThreeFingers) {
+        const clientX = e.touches[0].clientX;
+        const clientY = e.touches[0].clientY;
+        
+        const dx = Math.round((clientX - lastX) * MOVE_SENSITIVITY);
+        const dy = Math.round((clientY - lastY) * MOVE_SENSITIVITY);
+        
+        if (Math.abs(dx) > 0 || Math.abs(dy) > 0) {
+          isMoving = true;
+          sendCommand({
+            type: dragLockActive ? 'drag' : 'move',
+            dx,
+            dy
+          });
+        }
+        
+        lastX = clientX;
+        lastY = clientY;
+      } 
+      else if (numTouches === 2 && isScrolling) {
+        const currentScrollX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        const currentScrollY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        
+        const deltaX = Math.round((currentScrollX - lastScrollX) * SCROLL_SENSITIVITY);
+        const deltaY = Math.round((currentScrollY - lastScrollY) * SCROLL_SENSITIVITY);
+        
+        if (Math.abs(deltaX) > 1 || Math.abs(deltaY) > 1) {
+          twoFingerTapPossible = false; // moved too much for tap
+          sendCommand({
+            type: 'scroll',
+            dy: deltaY, // vertical
+            dx: deltaX  // horizontal
+          });
+        }
+        
+        lastScrollX = currentScrollX;
+        lastScrollY = currentScrollY;
+      } 
+      else if (numTouches === 3 && isSwipingThreeFingers && !threeFingerTriggered) {
+        const currentX = (e.touches[0].clientX + e.touches[1].clientX + e.touches[2].clientX) / 3;
+        const currentY = (e.touches[0].clientY + e.touches[1].clientY + e.touches[2].clientY) / 3;
+        
+        const deltaX = currentX - threeFingerStartX;
+        const deltaY = currentY - threeFingerStartY;
+        
+        if (Math.abs(deltaX) > SWIPE_THRESHOLD || Math.abs(deltaY) > SWIPE_THRESHOLD) {
+          threeFingerTriggered = true; // Trigger once per swipe
+          
+          if (Math.abs(deltaY) > Math.abs(deltaX)) {
+            // Vertical Swipes
+            if (deltaY < 0) {
+              // Swipe Up -> Mission Control (Control + Up Arrow)
+              sendKey(126, { control: true });
+            } else {
+              // Swipe Down -> App Exposé (Control + Down Arrow)
+              sendKey(125, { control: true });
+            }
+          } else {
+            // Horizontal Swipes
+            if (deltaX < 0) {
+              // Swipe Left -> Next Desktop / Space (Control + Right Arrow)
+              sendKey(124, { control: true });
+            } else {
+              // Swipe Right -> Prev Desktop / Space (Control + Left Arrow)
+              sendKey(123, { control: true });
+            }
+          }
+        }
+      }
+    });
+
+    touchArea.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      
+      const numTouches = e.touches.length;
+
+      // When all fingers are lifted
+      if (numTouches === 0) {
+        const touchDuration = Date.now() - touchStartTime;
+
+        if (isSwipingThreeFingers) {
+          isSwipingThreeFingers = false;
+          threeFingerTriggered = false;
+        } 
+        else if (isScrolling) {
+          // If we had two fingers down, check if it was a quick two-finger tap (Right Click)
+          if (twoFingerTapPossible && touchDuration < 250) {
+            sendClick('right', false);
+          }
+          isScrolling = false;
+          twoFingerTapPossible = false;
+        } 
+        else {
+          // Single finger touch end
+          const dist = Math.hypot(lastX - touchStartPos.x, lastY - touchStartPos.y);
+          
+          // Treat as a tap if duration is short and finger barely moved
+          if (touchDuration < 200 && dist < 10) {
+            const now = Date.now();
+            if (now - lastTapTime < 300) {
+              // Double click
+              sendClick('left', true);
+              lastTapTime = 0; // reset
+            } else {
+              // Single click
+              sendClick('left', false);
+              lastTapTime = now;
+            }
+          }
+        }
+      } else if (numTouches === 1) {
+        // If we went from 2/3 fingers down to 1 finger down
+        if (isScrolling) {
+          isScrolling = false;
+        }
+        isSwipingThreeFingers = false;
+        twoFingerTapPossible = false;
+        // Reset last touch tracking coordinates for the remaining single finger
+        lastX = e.touches[0].clientX;
+        lastY = e.touches[0].clientY;
+      }
+    });
+
+    function sendClick(button, double = false) {
+      sendCommand({ type: 'click', button, double });
+    }
+
+    function toggleDragLock() {
+      dragLockActive = !dragLockActive;
+      if (dragLockActive) {
+        dragLockBtn.classList.add('active');
+        sendCommand({ type: 'mousedown', button: 'left' });
+      } else {
+        dragLockBtn.classList.remove('active');
+        sendCommand({ type: 'mouseup', button: 'left' });
+      }
+    }
+
+    // Keyboard controls
+    function sendTypedText() {
+      const input = document.getElementById('typingInput');
+      const text = input.value;
+      if (text.length > 0) {
+        sendCommand({ type: 'type', text });
+        input.value = '';
+      }
+    }
+
+    function sendKey(code, options = {}) {
+      sendCommand({
+        type: 'key',
+        code,
+        command: !!options.command,
+        control: !!options.control,
+        option: !!options.option,
+        shift: !!options.shift
+      });
+    }
+
+    // Bind Enter key in typing text field
+    document.getElementById('typingInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        sendTypedText();
+      }
+    });
+
+    // File sharing & Camera Uploads
+    async function handleFileUpload(inputElement, source) {
+      const files = inputElement.files;
+      if (!files || files.length === 0) return;
+
+      const progressBarContainer = document.getElementById('progressBarContainer');
+      const progressBar = document.getElementById('progressBar');
+      progressBarContainer.style.display = 'block';
+      progressBar.style.width = '0%';
+
+      let successCount = 0;
+      let errorCount = 0;
+      let totalBytes = 0;
+
+      for (let i = 0; i < files.length; i++) {
+        totalBytes += files[i].size;
+      }
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        let name = file.name;
+        if (source === 'camera') {
+          const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+          name = `photo_${timestamp}_${i}.jpg`;
+        }
+
+        try {
+          await new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '/upload', true);
+            xhr.setRequestHeader('X-File-Name', encodeURIComponent(name));
+            xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+            
+            const customDir = document.getElementById('uploadDirInput') ? document.getElementById('uploadDirInput').value.trim() : '';
+            if (customDir) {
+              xhr.setRequestHeader('X-Upload-Dir', encodeURIComponent(customDir));
+            }
+
+            xhr.upload.onprogress = (e) => {
+              if (e.lengthComputable) {
+                let previousBytes = 0;
+                for (let j = 0; j < i; j++) previousBytes += files[j].size;
+                const percent = Math.round(((previousBytes + e.loaded) / totalBytes) * 100);
+                progressBar.style.width = percent + '%';
+              }
+            };
+
+            xhr.onload = () => {
+              if (xhr.status === 200) {
+                successCount++;
+                resolve();
+              } else {
+                errorCount++;
+                reject(xhr.responseText);
+              }
+            };
+            xhr.onerror = () => { errorCount++; reject("Network Error"); };
+            
+            xhr.send(file);
+          });
+        } catch (e) {
+          console.error('Upload failed for file', name, e);
+        }
+      }
+
+      progressBarContainer.style.display = 'none';
+      inputElement.value = ''; // clear input
+      fetchFilesList();
+      
+      if (errorCount === 0) {
+        alert(source === 'camera' ? `成功发送 ${successCount} 张照片！` : `成功上传 ${successCount} 个文件！`);
+      } else {
+        alert(`上传完成：成功 ${successCount} 个，失败 ${errorCount} 个。`);
+      }
+    }
+
+    function fetchFilesList() {
+      fetch('/api/files')
+        .then(res => res.json())
+        .then(files => {
+          const listElement = document.getElementById('fileList');
+          listElement.innerHTML = '';
+          
+          if (files.length === 0) {
+            listElement.innerHTML = '<div style="color: var(--text-muted); text-align: center; padding: 20px; font-size: 0.8rem;">Mac 上尚无接收文件</div>';
+            return;
+          }
+
+          files.forEach(file => {
+            const sizeStr = formatBytes(file.size);
+            const item = document.createElement('div');
+            item.className = 'file-item';
+            item.innerHTML = `
+              <div class="file-info">
+                <span class="file-name" title="${file.name}">${file.name}</span>
+                <span class="file-size">${sizeStr}</span>
+              </div>
+              <a href="/uploads/${encodeURIComponent(file.name)}" download="${file.name}" class="download-btn">下载</a>
+            `;
+            listElement.appendChild(item);
+          });
+        })
+        .catch(err => {
+          console.error('Error fetching file list:', err);
+        });
+    }
+
+    function formatBytes(bytes, decimals = 2) {
+      if (bytes === 0) return '0 Bytes';
+      const k = 1024;
+      const dm = decimals < 0 ? 0 : decimals;
+      const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+    }
+
+
+    // MICROPHONE STREAMING
+    let audioContext = null;
+    let mediaStream = null;
+    let processorNode = null;
+    let micActive = false;
+
+    const micBtn = document.getElementById('micBtn');
+    const micTooltip = document.getElementById('micTooltip');
+
+    async function toggleMicrophone() {
+      if (!serverReceiverActive) {
+        alert("无法开启麦克风！请先在 Mac 电脑端点击“开启麦克风接收器”按钮以激活接收端。");
+        return;
+      }
+
+      if (micActive) {
+        stopMicrophone();
+        return;
+      }
+
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioContext = new AudioContextClass();
+        
+        const source = audioContext.createMediaStreamSource(mediaStream);
+        
+        // 2048 buffer size is a standard power of two, supported by all browsers
+        processorNode = audioContext.createScriptProcessor(2048, 1, 1);
+        
+        processorNode.onaudioprocess = (e) => {
+          if (!micActive) return;
+          const inputData = e.inputBuffer.getChannelData(0); // Float32 array
+          
+          // Downsample high-sample-rate audio to 16000Hz (perfect for low bandwidth and latency)
+          const resampledData = resampleTo16k(inputData, audioContext.sampleRate);
+          
+          // Convert float samples [-1.0, 1.0] to Int16 PCM bytes
+          const int16Buffer = convertFloat32ToInt16(resampledData);
+          
+          // Stream raw binary over WebSocket
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(int16Buffer);
+          }
+        };
+
+        source.connect(processorNode);
+        processorNode.connect(audioContext.destination);
+        
+        micActive = true;
+        micBtn.classList.add('active');
+        micTooltip.textContent = '麦克风已开启(正在讲话)';
+      } catch (err) {
+        alert("开启麦克风失败: " + err.message + "\n请确保授予了网页麦克风使用权限。");
+        console.error(err);
+      }
+    }
+
+    function stopMicrophone() {
+      micActive = false;
+      micBtn.classList.remove('active');
+      micTooltip.textContent = '麦克风已关';
+      
+      if (processorNode) {
+        processorNode.disconnect();
+        processorNode = null;
+      }
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        mediaStream = null;
+      }
+      if (audioContext) {
+        audioContext.close();
+        audioContext = null;
+      }
+    }
+
+    // Fast linear downsampler to 16000Hz
+    function resampleTo16k(audioBuffer, originalSampleRate) {
+      const targetSampleRate = 16000;
+      if (originalSampleRate === targetSampleRate) {
+        return audioBuffer;
+      }
+      const ratio = originalSampleRate / targetSampleRate;
+      const newLength = Math.round(audioBuffer.length / ratio);
+      const result = new Float32Array(newLength);
+      let offsetResult = 0;
+      let offsetBuffer = 0;
+      while (offsetResult < result.length) {
+        const nextOffsetBuffer = Math.round((offsetResult + 1) * ratio);
+        let accum = 0, count = 0;
+        for (let i = offsetBuffer; i < nextOffsetBuffer && i < audioBuffer.length; i++) {
+          accum += audioBuffer[i];
+          count++;
+        }
+        result[offsetResult] = count > 0 ? accum / count : 0;
+        offsetResult++;
+        offsetBuffer = nextOffsetBuffer;
+      }
+      return result;
+    }
+
+    // Convert Float32 array to ArrayBuffer containing 16-bit Int16 PCM samples
+    function convertFloat32ToInt16(buffer) {
+      const l = buffer.length;
+      const buf = new Int16Array(l);
+      for (let i = 0; i < l; i++) {
+        let s = Math.max(-1, Math.min(1, buffer[i]));
+        buf[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+      }
+      return buf.buffer;
+    }
+  </script>
+</body>
+</html>

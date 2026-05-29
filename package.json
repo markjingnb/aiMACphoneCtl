@@ -1,0 +1,14 @@
+{
+  "name": "macmini-remote",
+  "version": "1.0.0",
+  "description": "Mac mini remote controller via mobile browser",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "qrcode-terminal": "^0.12.0",
+    "ws": "^8.16.0"
+  }
+}

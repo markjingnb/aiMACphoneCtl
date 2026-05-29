@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mac Mini 音频接收端</title>
+  <style>
+    :root {
+      --bg-color: #0d0f12;
+      --card-bg: rgba(22, 28, 36, 0.7);
+      --primary: #00e5ff;
+      --secondary: #7c4dff;
+      --text: #f0f4f8;
+      --text-muted: #8c9ba5;
+      --glow: rgba(0, 229, 255, 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: radial-gradient(circle at center, #1b1633 0%, #0d0f12 70%);
+    }
+
+    .container {
+      width: 90%;
+      max-width: 600px;
+      text-align: center;
+      z-index: 10;
+    }
+
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 24px;
+      padding: 40px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 30px;
+      position: relative;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: -2px;
+      left: -2px;
+      right: -2px;
+      bottom: -2px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      border-radius: 26px;
+      z-index: -1;
+      opacity: 0.15;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #ffffff 30%, var(--text-muted) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 100px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #ff3b30;
+      box-shadow: 0 0 10px rgba(255, 59, 48, 0.5);
+    }
+
+    .status-dot.connected {
+      background-color: #34c759;
+      box-shadow: 0 0 10px rgba(52, 199, 89, 0.5);
+    }
+
+    .btn {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      border: none;
+      color: #0d0f12;
+      padding: 16px 32px;
+      border-radius: 16px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(0, 229, 255, 0.3);
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 15px 30px rgba(0, 229, 255, 0.5);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn.hidden {
+      display: none;
+    }
+
+    .visualizer-container {
+      width: 100%;
+      height: 180px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.02);
+      position: relative;
+    }
+
+    .device-selector {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      border-radius: 12px;
+    }
+
+    .device-selector.hidden {
+      display: none;
+    }
+
+    .device-selector label {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .device-select {
+      flex: 1;
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-family: inherit;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .device-select:focus {
+      border-color: var(--primary);
+    }
+
+    .qr-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 16px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      border-radius: 16px;
+      width: 100%;
+    }
+
+    .qr-code {
+      width: 160px;
+      height: 160px;
+      border-radius: 8px;
+      border: 4px solid rgba(255, 255, 255, 0.05);
+      background: white;
+      padding: 6px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    }
+
+    .qr-text {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .placeholder-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: rgba(255, 255, 255, 0.1);
+      font-weight: 500;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      font-size: 0.8rem;
+      pointer-events: none;
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    /* Grid Background Effect */
+    .bg-grid {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: 
+        linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 40px 40px;
+      z-index: 1;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  
+  <div class="container">
+    <div class="card">
+      <div class="status-badge">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">正在连接服务器...</span>
+      </div>
+
+      <h1>Mac Mini 音频接收端</h1>
+
+      <div class="qr-container">
+        <img src="/qr.png" alt="QR Code" class="qr-code">
+        <p class="qr-text">手机扫描二维码开启遥控</p>
+      </div>
+
+      <button class="btn" id="startBtn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+        开启麦克风接收器
+      </button>
+
+      <div class="device-selector hidden" id="deviceSelectorContainer">
+        <label for="audioOutputSelect">输出设备:</label>
+        <select id="audioOutputSelect" class="device-select"></select>
+      </div>
+
+      <div class="visualizer-container">
+        <div class="placeholder-text" id="visualizerPlaceholder">
+          点击上方按钮启用接收器<br>
+          (由于浏览器安全策略，需手动授权播放)
+        </div>
+        <canvas id="visualizer"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SAMPLE_RATE = 16000;
+    let ws = null;
+    let audioCtx = null;
+    let analyser = null;
+    let nextPlayTime = 0;
+    const LOOKAHEAD = 0.05; // 50ms buffer to smooth network jitter
+
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const startBtn = document.getElementById('startBtn');
+    const deviceSelectorContainer = document.getElementById('deviceSelectorContainer');
+    const audioOutputSelect = document.getElementById('audioOutputSelect');
+    const visualizerPlaceholder = document.getElementById('visualizerPlaceholder');
+    const canvas = document.getElementById('visualizer');
+    const canvasCtx = canvas.getContext('2d');
+
+    // Resize canvas
+    function resizeCanvas() {
+      canvas.width = canvas.clientWidth * window.devicePixelRatio;
+      canvas.height = canvas.clientHeight * window.devicePixelRatio;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Start AudioContext and WebSocket
+    startBtn.addEventListener('click', async () => {
+      initAudio();
+      connectWS();
+      startBtn.classList.add('hidden');
+      deviceSelectorContainer.classList.remove('hidden');
+      visualizerPlaceholder.innerHTML = '等待手机端说话...';
+
+      // Request microphone permission briefly just to get device labels (workaround for Chrome privacy)
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach(track => track.stop()); // Stop immediately
+      } catch (e) {
+        console.warn('Could not get audio permission, device labels might be hidden.', e);
+      }
+      
+      await populateAudioDevices();
+    });
+
+    async function populateAudioDevices() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+        console.log("enumerateDevices() not supported.");
+        return;
+      }
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const audioOutputs = devices.filter(device => device.kind === 'audiooutput');
+      
+      audioOutputSelect.innerHTML = '';
+      if (audioOutputs.length === 0) {
+        const option = document.createElement('option');
+        option.text = '默认输出';
+        audioOutputSelect.appendChild(option);
+      } else {
+        audioOutputs.forEach((device, index) => {
+          const option = document.createElement('option');
+          option.value = device.deviceId;
+          option.text = device.label || `音频输出设备 ${index + 1}`;
+          audioOutputSelect.appendChild(option);
+        });
+      }
+    }
+
+    audioOutputSelect.addEventListener('change', async () => {
+      const deviceId = audioOutputSelect.value;
+      if (audioCtx && typeof audioCtx.setSinkId === 'function') {
+        try {
+          await audioCtx.setSinkId(deviceId);
+          console.log(`Audio output set to ${deviceId}`);
+        } catch (err) {
+          console.error('Error setting audio output:', err);
+          alert('无法设置音频输出设备，请确保使用 Chrome 浏览器。');
+        }
+      } else {
+        alert('当前浏览器不支持指定音频输出设备。请使用 Chrome 或 Edge。');
+      }
+    });
+
+    function initAudio() {
+      // Create audio context at the microphone capture rate (16kHz)
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContextClass({ sampleRate: SAMPLE_RATE });
+      
+      // Setup Analyser for visualizer
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.connect(audioCtx.destination);
+      
+      nextPlayTime = audioCtx.currentTime;
+      console.log('AudioContext initialized. Current time:', nextPlayTime);
+
+      // Start visualizer animation loop
+      drawVisualizer();
+    }
+
+    function connectWS() {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${protocol}//${window.location.host}/receiver`;
+      
+      ws = new WebSocket(wsUrl);
+      ws.binaryType = 'arraybuffer';
+
+      ws.onopen = () => {
+        statusDot.className = 'status-dot connected';
+        statusText.textContent = '接收器就绪，已连接服务器';
+        console.log('Connected to WebSocket server');
+      };
+
+      ws.onclose = () => {
+        statusDot.className = 'status-dot';
+        statusText.textContent = '连接已断开，正在尝试重连...';
+        console.log('WebSocket disconnected. Reconnecting in 3s...');
+        setTimeout(connectWS, 3000);
+      };
+
+      ws.onmessage = (event) => {
+        if (!audioCtx || audioCtx.state === 'suspended') return;
+        if (!(event.data instanceof ArrayBuffer)) return;
+
+        // Convert Int16 PCM to Float32 array
+        const int16Array = new Int16Array(event.data);
+        const float32Array = new Float32Array(int16Array.length);
+        for (let i = 0; i < int16Array.length; i++) {
+          // Normalize to range [-1.0, 1.0]
+          float32Array[i] = int16Array[i] / 32768;
+        }
+
+        // Create an AudioBuffer for playback
+        const audioBuffer = audioCtx.createBuffer(1, float32Array.length, SAMPLE_RATE);
+        audioBuffer.getChannelData(0).set(float32Array);
+
+        // Schedule playback
+        const source = audioCtx.createBufferSource();
+        source.buffer = audioBuffer;
+        
+        // Connect to analyser and speaker
+        source.connect(analyser);
+
+        // Simple scheduling queue to prevent overlaps and gaps
+        if (nextPlayTime < audioCtx.currentTime) {
+          // If queue fell behind, catch up to current time plus small latency margin
+          nextPlayTime = audioCtx.currentTime + LOOKAHEAD;
+        }
+
+        source.start(nextPlayTime);
+        nextPlayTime += audioBuffer.duration;
+      };
+    }
+
+    // Audio Visualizer Drawing Loop
+    function drawVisualizer() {
+      requestAnimationFrame(drawVisualizer);
+      if (!analyser) return;
+
+      const bufferLength = analyser.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
+      analyser.getByteFrequencyData(dataArray);
+
+      // Check if there is audio signal
+      let sum = 0;
+      for(let i=0; i<bufferLength; i++) sum += dataArray[i];
+      if (sum > 0) {
+        visualizerPlaceholder.style.opacity = 0;
+      } else {
+        visualizerPlaceholder.style.opacity = 1;
+      }
+
+      // Draw wave bars
+      canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+      const barWidth = (canvas.width / bufferLength) * 1.5;
+      let barHeight;
+      let x = 0;
+
+      for(let i = 0; i < bufferLength; i++) {
+        barHeight = (dataArray[i] / 255) * canvas.height * 0.8;
+        
+        // Gradient color for visualizer bars
+        const grad = canvasCtx.createLinearGradient(0, canvas.height, 0, canvas.height - barHeight);
+        grad.addColorStop(0, '#7c4dff');
+        grad.addColorStop(1, '#00e5ff');
+        
+        canvasCtx.fillStyle = grad;
+        canvasCtx.beginPath();
+        // Rounded bars
+        canvasCtx.roundRect(x, canvas.height - barHeight, barWidth - 2, barHeight, 4);
+        canvasCtx.fill();
+
+        x += barWidth;
+      }
+    }
+  </script>
+</body>
+</html>
